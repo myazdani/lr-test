@@ -1,0 +1,112 @@
+{
+  "metadata": {
+    "seed": 1337,
+    "device": "mps",
+    "epochs": 10,
+    "batch_size": 128,
+    "timestamp": "2026-02-08T11:49:48.827045",
+    "pytorch_version": "2.0.1",
+    "torchvision_version": "0.15.2"
+  },
+  "protocol_A": {
+    "same_lr": 0.001,
+    "sgd_acc": 0.9456,
+    "adam_acc": 0.9799
+  },
+  "protocol_B": {
+    "adam": [
+      {
+        "optimizer": "adam",
+        "lr": 0.0001,
+        "acc": 0.9601,
+        "time_s": 247.91639113426208,
+        "status": "ok",
+        "trial": 1
+      },
+      {
+        "optimizer": "adam",
+        "lr": 0.0003,
+        "acc": 0.9768,
+        "time_s": 228.35665202140808,
+        "status": "ok",
+        "trial": 1
+      },
+      {
+        "optimizer": "adam",
+        "lr": 0.001,
+        "acc": 0.9799,
+        "time_s": 210.23058032989502,
+        "status": "ok",
+        "trial": 1
+      },
+      {
+        "optimizer": "adam",
+        "lr": 0.003,
+        "acc": 0.9739,
+        "time_s": 242.1531069278717,
+        "status": "ok",
+        "trial": 1
+      },
+      {
+        "optimizer": "adam",
+        "lr": 0.01,
+        "acc": 0.9622,
+        "time_s": 226.56844902038574,
+        "status": "ok",
+        "trial": 1
+      }
+    ],
+    "sgd": [
+      {
+        "optimizer": "sgd",
+        "lr": 0.01,
+        "acc": 0.9783,
+        "time_s": 181.41301679611206,
+        "status": "ok",
+        "trial": 1
+      },
+      {
+        "optimizer": "sgd",
+        "lr": 0.03,
+        "acc": 0.9804,
+        "time_s": 169.97023010253906,
+        "status": "ok",
+        "trial": 1
+      },
+      {
+        "optimizer": "sgd",
+        "lr": 0.1,
+        "acc": 0.9721,
+        "time_s": 167.03131484985352,
+        "status": "ok",
+        "trial": 1
+      },
+      {
+        "optimizer": "sgd",
+        "lr": 0.3,
+        "acc": 0.4962,
+        "time_s": 166.52171993255615,
+        "status": "ok",
+        "trial": 1
+      },
+      {
+        "optimizer": "sgd",
+        "lr": 1.0,
+        "acc": 0.098,
+        "time_s": 169.78500890731812,
+        "status": "ok",
+        "trial": 1
+      }
+    ],
+    "best": {
+      "adam": {
+        "lr": 0.001,
+        "acc": 0.9799
+      },
+      "sgd": {
+        "lr": 0.03,
+        "acc": 0.9804
+      }
+    }
+  }
+}
