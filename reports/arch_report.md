@@ -24,8 +24,11 @@ This is a short, casual write-up of an MNIST experiment about tuning fairness ac
 
 ### Figures
 - arch_fig_stage1_acc_vs_lr.png
+![Stage 1 Accuracy vs LR](arch_fig_stage1_acc_vs_lr.png)
 - arch_fig_stage2_standard_acc.png
+![Stage 2 Standard Sweep](arch_fig_stage2_standard_acc.png)
 - arch_fig_stage3_residual_acc.png
+![Stage 3 Residual Sweep](arch_fig_stage3_residual_acc.png)
 
 ## Takeaways
 Light LR tuning can make one model look better, but the story changes when you tune other knobs.

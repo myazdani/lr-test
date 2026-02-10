@@ -21,7 +21,9 @@ This is a quick, casual write-up of a small MNIST experiment about learning rate
 
 ### Figures
 - fig_accuracy_vs_lr.png
+![Accuracy vs LR](fig_accuracy_vs_lr.png)
 - fig_time_vs_lr.png
+![Time vs LR](fig_time_vs_lr.png)
 
 ## Takeaways
 Same-LR comparisons can flatter one optimizer. The equal-budget sweep is usually the more honest read.
