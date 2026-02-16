@@ -15,9 +15,9 @@ This is a short, casual write-up of an MNIST experiment about tuning fairness ac
 ## Results
 - Stage 1 best Standard: {'lr': 0.0003, 'acc': 0.9837}
 - Stage 1 best Residual: {'lr': 0.0003, 'acc': 0.9833}
-- Stage 2 best Standard: {'stage': '2', 'arch': 'standard', 'lr': 0.0003, 'batch_size': 128, 'weight_decay': 0.0, 'dropout': 0.0, 'acc': 0.9837, 'time_s': 526.208596944809, 'status': 'ok'}
-- Stage 2 Residual single-run: {'stage': '2', 'arch': 'residual', 'lr': 0.0003, 'batch_size': 128, 'weight_decay': 0.0, 'dropout': 0.0, 'acc': 0.9833, 'time_s': 704.4963638782501, 'status': 'ok'}
-- Stage 3 best Residual: {'stage': '3', 'arch': 'residual', 'lr': 0.0003, 'batch_size': 128, 'weight_decay': 0.0001, 'dropout': 0.0, 'acc': 0.9843, 'time_s': 711.6086139678955, 'status': 'ok'}
+- Stage 2 best Standard: {'stage': '2', 'arch': 'standard', 'lr': 0.0003, 'batch_size': 128, 'weight_decay': 0.0, 'dropout': 0.0, 'acc': 0.9837, 'time_s': 485.1406178474426, 'status': 'ok'}
+- Stage 2 Residual single-run: {'stage': '2', 'arch': 'residual', 'lr': 0.0003, 'batch_size': 128, 'weight_decay': 0.0, 'dropout': 0.0, 'acc': 0.9833, 'time_s': 693.4700281620026, 'status': 'ok'}
+- Stage 3 best Residual: {'stage': '3', 'arch': 'residual', 'lr': 0.0003, 'batch_size': 128, 'weight_decay': 0.0001, 'dropout': 0.0, 'acc': 0.9843, 'time_s': 699.0242509841919, 'status': 'ok'}
 
 ### Table
 - arch_results_table.md

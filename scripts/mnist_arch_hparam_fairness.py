@@ -9,6 +9,11 @@ What this demonstrates
 How to run
 - conda activate ML
 - python scripts/mnist_arch_hparam_fairness.py --stage all
+- python scripts/mnist_arch_hparam_fairness.py --dataset fashion_mnist
+
+Outputs
+- JSON: results/mnist_arch_hparam_fairness/<dataset>/results.json
+- Reports: reports/mnist_arch_hparam_fairness/<dataset>/
 """
 
 import argparse
@@ -125,21 +130,36 @@ class ResidualMLP(nn.Module):
         return self.out(x)
 
 
-def get_data_loaders(batch_size: int, test_batch_size: int) -> Tuple[torch.utils.data.DataLoader, torch.utils.data.DataLoader]:
+def get_data_loaders(
+    batch_size: int,
+    test_batch_size: int,
+    dataset_name: str,
+) -> Tuple[torch.utils.data.DataLoader, torch.utils.data.DataLoader]:
+    if dataset_name == "mnist":
+        mean, std = (0.1307,), (0.3081,)
+        dataset_cls = torchvision.datasets.MNIST
+        data_root = "data/MNIST"
+    elif dataset_name == "fashion_mnist":
+        mean, std = (0.2860,), (0.3530,)
+        dataset_cls = torchvision.datasets.FashionMNIST
+        data_root = "data/FashionMNIST"
+    else:
+        raise ValueError(f"Unknown dataset: {dataset_name}")
+
     transform = transforms.Compose(
         [
             transforms.ToTensor(),
-            transforms.Normalize((0.1307,), (0.3081,)),
+            transforms.Normalize(mean, std),
         ]
     )
-    train_set = torchvision.datasets.MNIST(
-        root="data",
+    train_set = dataset_cls(
+        root=data_root,
         train=True,
         download=True,
         transform=transform,
     )
-    test_set = torchvision.datasets.MNIST(
-        root="data",
+    test_set = dataset_cls(
+        root=data_root,
         train=False,
         download=True,
         transform=transform,
@@ -309,6 +329,183 @@ def ensure_out_dir(path: str) -> None:
         os.makedirs(out_dir, exist_ok=True)
 
 
+def ensure_dir(path: str) -> None:
+    os.makedirs(path, exist_ok=True)
+
+
+def resolve_out_path(out_arg: Optional[str], dataset: str, base_dir: str) -> str:
+    if out_arg is None:
+        return os.path.join(base_dir, dataset, "results.json")
+    if out_arg.endswith(os.sep) or os.path.isdir(out_arg):
+        return os.path.join(out_arg, dataset, "results.json")
+    root, ext = os.path.splitext(out_arg)
+    if ext.lower() != ".json":
+        return os.path.join(out_arg, dataset, "results.json")
+    return out_arg
+
+
+def write_results_csv(path: str, rows: List[Dict]) -> None:
+    ensure_dir(os.path.dirname(path) or ".")
+    import csv
+
+    headers = [
+        "stage",
+        "arch",
+        "lr",
+        "batch_size",
+        "weight_decay",
+        "dropout",
+        "acc",
+        "time_s",
+        "status",
+    ]
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=headers)
+        writer.writeheader()
+        for r in rows:
+            writer.writerow({h: r.get(h) for h in headers})
+
+
+def write_results_table_md(path: str, rows: List[Dict]) -> None:
+    ensure_dir(os.path.dirname(path) or ".")
+    headers = [
+        "stage",
+        "arch",
+        "lr",
+        "batch_size",
+        "weight_decay",
+        "dropout",
+        "acc",
+        "time_s",
+        "status",
+    ]
+    lines = [
+        "| " + " | ".join(headers) + " |",
+        "| " + " | ".join(["---"] * len(headers)) + " |",
+    ]
+    for r in rows:
+        lines.append("| " + " | ".join(str(r.get(h)) for h in headers) + " |")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+
+
+def maybe_plot_figures(reports_dir: str, data: Dict) -> Dict[str, Optional[str]]:
+    try:
+        import matplotlib.pyplot as plt
+    except Exception:
+        print("matplotlib not available; skipping figures")
+        return {"stage1": None, "stage2": None, "stage3": None}
+
+    ensure_dir(reports_dir)
+    fig_paths: Dict[str, Optional[str]] = {"stage1": None, "stage2": None, "stage3": None}
+
+    # Stage 1: acc vs lr for each arch
+    s1 = data.get("stage1", {})
+    plt.figure()
+    for arch in ["standard", "residual"]:
+        trials = s1.get(arch, [])
+        lrs = [t["lr"] for t in trials]
+        accs = [t["acc"] for t in trials]
+        if lrs:
+            plt.plot(lrs, accs, marker="o", label=arch)
+    plt.xscale("log")
+    plt.xlabel("Learning rate (log scale)")
+    plt.ylabel("Accuracy")
+    plt.title("Stage 1: Accuracy vs LR")
+    plt.legend()
+    plt.tight_layout()
+    fig1 = os.path.join(reports_dir, "arch_fig_stage1_acc_vs_lr.png")
+    plt.savefig(fig1)
+    plt.close()
+    fig_paths["stage1"] = fig1
+
+    # Stage 2: Standard sweep acc by trial index
+    s2_trials = data.get("stage2", {}).get("standard_sweep", [])
+    if s2_trials:
+        plt.figure()
+        accs = [t["acc"] for t in s2_trials]
+        xs = list(range(1, len(accs) + 1))
+        plt.plot(xs, accs, marker="o")
+        plt.xlabel("Trial index")
+        plt.ylabel("Accuracy")
+        plt.title("Stage 2: Standard MLP non-LR sweep")
+        plt.tight_layout()
+        fig2 = os.path.join(reports_dir, "arch_fig_stage2_standard_acc.png")
+        plt.savefig(fig2)
+        plt.close()
+        fig_paths["stage2"] = fig2
+
+    # Stage 3: Residual sweep acc by trial index
+    s3_trials = data.get("stage3", {}).get("residual_sweep", [])
+    if s3_trials:
+        plt.figure()
+        accs = [t["acc"] for t in s3_trials]
+        xs = list(range(1, len(accs) + 1))
+        plt.plot(xs, accs, marker="o")
+        plt.xlabel("Trial index")
+        plt.ylabel("Accuracy")
+        plt.title("Stage 3: Residual MLP non-LR sweep")
+        plt.tight_layout()
+        fig3 = os.path.join(reports_dir, "arch_fig_stage3_residual_acc.png")
+        plt.savefig(fig3)
+        plt.close()
+        fig_paths["stage3"] = fig3
+
+    return fig_paths
+
+
+def write_report(reports_dir: str, data: Dict, fig_paths: Dict[str, Optional[str]]) -> None:
+    ensure_dir(reports_dir)
+    report_path = os.path.join(reports_dir, "arch_report.md")
+    s1_best = data.get("stage1", {}).get("best", {})
+    s2_best = data.get("stage2", {}).get("best_standard")
+    s2_res = data.get("stage2", {}).get("residual_single")
+    s3_best = data.get("stage3", {}).get("best_residual")
+
+    lines = []
+    lines.append("# MNIST Architecture Hyperparameter Fairness")
+    lines.append("")
+    lines.append("This is a short, casual write-up of an MNIST experiment about tuning fairness across model architectures.")
+    lines.append("")
+    lines.append("## Setup")
+    lines.append("- Dataset: MNIST")
+    lines.append("- Models: Standard MLP vs Residual MLP")
+    lines.append("- Optimizer: Adam")
+    lines.append("")
+    lines.append("## What we tested")
+    lines.append("- Stage 1: light LR tuning for both models")
+    lines.append("- Stage 2: extra non-LR tuning only for Standard MLP")
+    lines.append("- Stage 3: same non-LR tuning budget for Residual MLP")
+    lines.append("")
+    lines.append("## Results")
+    lines.append(f"- Stage 1 best Standard: {s1_best.get('standard')}")
+    lines.append(f"- Stage 1 best Residual: {s1_best.get('residual')}")
+    lines.append(f"- Stage 2 best Standard: {s2_best}")
+    lines.append(f"- Stage 2 Residual single-run: {s2_res}")
+    lines.append(f"- Stage 3 best Residual: {s3_best}")
+    lines.append("")
+    lines.append("### Table")
+    lines.append("- arch_results_table.md")
+    lines.append("")
+    lines.append("### Figures")
+    if fig_paths.get("stage1"):
+        lines.append("- arch_fig_stage1_acc_vs_lr.png")
+        lines.append("![Stage 1 Accuracy vs LR](arch_fig_stage1_acc_vs_lr.png)")
+    if fig_paths.get("stage2"):
+        lines.append("- arch_fig_stage2_standard_acc.png")
+        lines.append("![Stage 2 Standard Sweep](arch_fig_stage2_standard_acc.png)")
+    if fig_paths.get("stage3"):
+        lines.append("- arch_fig_stage3_residual_acc.png")
+        lines.append("![Stage 3 Residual Sweep](arch_fig_stage3_residual_acc.png)")
+    lines.append("")
+    lines.append("## Takeaways")
+    lines.append("Light LR tuning can make one model look better, but the story changes when you tune other knobs.")
+    lines.append("Once both architectures get the same non-LR tuning budget, the comparison is fairer and more stable.")
+
+    with open(report_path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="MNIST architecture + hyperparameter fairness demo"
@@ -318,6 +515,7 @@ def main() -> None:
     parser.add_argument("--device", type=str, default="auto", choices=["auto", "cpu", "mps"])
     parser.add_argument("--optimizer", type=str, default="adam")
     parser.add_argument("--stage", type=str, default="all", choices=["1", "2", "3", "all"])
+    parser.add_argument("--dataset", type=str, default="mnist", choices=["mnist", "fashion_mnist"])
     parser.add_argument(
         "--lr-grid",
         type=str,
@@ -340,7 +538,8 @@ def main() -> None:
     )
     parser.add_argument("--nonlr-search", type=str, default="grid", choices=["grid", "random"])
     parser.add_argument("--nonlr-trials", type=int, default=12)
-    parser.add_argument("--out", type=str, default="results_arch_hparam_fairness.json")
+    parser.add_argument("--out", type=str, default=None)
+    parser.add_argument("--reports-dir", type=str, default=None)
     parser.add_argument("--width", type=int, default=DEFAULT_WIDTH)
 
     args = parser.parse_args()
@@ -366,11 +565,20 @@ def main() -> None:
 
     seed_everything(args.seed)
 
+    args.out = resolve_out_path(
+        args.out,
+        dataset=args.dataset,
+        base_dir="results/mnist_arch_hparam_fairness",
+    )
+    if args.reports_dir is None:
+        args.reports_dir = f"reports/mnist_arch_hparam_fairness/{args.dataset}"
+
     metadata = {
         "timestamp": dt.datetime.now().isoformat(),
         "device": str(device),
         "seed": args.seed,
         "epochs": args.epochs,
+        "dataset": args.dataset,
         "torch_version": torch.__version__,
         "torchvision_version": torchvision.__version__,
     }
@@ -388,7 +596,7 @@ def main() -> None:
         for arch in ["standard", "residual"]:
             trials = []
             for lr in lr_grid:
-                train_loader, test_loader = get_data_loaders(batch_size=128, test_batch_size=512)
+                train_loader, test_loader = get_data_loaders(batch_size=128, test_batch_size=512, dataset_name=args.dataset)
                 trial = run_trial(
                     stage="1",
                     arch=arch,
@@ -431,7 +639,7 @@ def main() -> None:
 
         standard_trials = []
         for bs, wd, do in search_space:
-            train_loader, test_loader = get_data_loaders(batch_size=bs, test_batch_size=512)
+            train_loader, test_loader = get_data_loaders(batch_size=bs, test_batch_size=512, dataset_name=args.dataset)
             trial = run_trial(
                 stage="2",
                 arch="standard",
@@ -453,7 +661,7 @@ def main() -> None:
         best_standard = best_by_acc(standard_trials)
         print("Best standard after non-LR tuning:", best_standard)
 
-        train_loader, test_loader = get_data_loaders(batch_size=128, test_batch_size=512)
+        train_loader, test_loader = get_data_loaders(batch_size=128, test_batch_size=512, dataset_name=args.dataset)
         residual_single = run_trial(
             stage="2",
             arch="residual",
@@ -496,7 +704,7 @@ def main() -> None:
 
         residual_trials = []
         for bs, wd, do in search_space:
-            train_loader, test_loader = get_data_loaders(batch_size=bs, test_batch_size=512)
+            train_loader, test_loader = get_data_loaders(batch_size=bs, test_batch_size=512, dataset_name=args.dataset)
             trial = run_trial(
                 stage="3",
                 arch="residual",
@@ -547,7 +755,28 @@ def main() -> None:
     ensure_out_dir(args.out)
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump(results, f, indent=2)
+
+    # Reports
+    all_rows: List[Dict] = []
+    all_rows.extend(results["stage1"].get("standard", []))
+    all_rows.extend(results["stage1"].get("residual", []))
+    all_rows.extend(results.get("stage2", {}).get("standard_sweep", []))
+    res_single = results.get("stage2", {}).get("residual_single")
+    if res_single:
+        all_rows.append(res_single)
+    all_rows.extend(results.get("stage3", {}).get("residual_sweep", []))
+
+    reports_dir = args.reports_dir
+    ensure_dir(reports_dir)
+    csv_path = os.path.join(reports_dir, "arch_results_table.csv")
+    md_path = os.path.join(reports_dir, "arch_results_table.md")
+    write_results_csv(csv_path, all_rows)
+    write_results_table_md(md_path, all_rows)
+    fig_paths = maybe_plot_figures(reports_dir, results)
+    write_report(reports_dir, results, fig_paths)
+
     print(f"\nWrote results to {args.out}")
+    print(f"Wrote report artifacts to {reports_dir}")
 
 
 if __name__ == "__main__":

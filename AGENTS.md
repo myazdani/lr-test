@@ -1,39 +1,72 @@
-# Agent Notes: MNIST LR Fairness
+# Agent Notes: Experiment Repo
 
 Purpose
-- This repo contains a single experiment script: `scripts/mnist_lr_fairness.py`.
-- It compares Adam vs SGD under two protocols: same LR (Protocol A) and equal tuning budget (Protocol B).
+- This repo contains multiple fairness experiments on image classification datasets.
+- Each experiment writes dataset-scoped outputs so runs do not overwrite each other.
 
-How To Run
-- Preferred environment: `ml` conda env.
-- Default run:
-  - `python -u scripts/mnist_lr_fairness.py`
-- Full sweep with 10 epochs:
-  - `python -u scripts/mnist_lr_fairness.py --epochs 10`
-- Tight/quick run (for smoke test):
-  - `python -u scripts/mnist_lr_fairness.py --epochs 1 --adam-lrs 1e-3 --sgd-lrs 1e-1 --same-lr 1e-3`
+Experiments
+- `scripts/mnist_lr_fairness.py`
+- Compares Adam vs SGD with:
+- Protocol A: same LR.
+- Protocol B: equal LR tuning budget.
+- Supports `--dataset mnist|fashion_mnist`.
+- `scripts/mnist_arch_hparam_fairness.py`
+- Compares Standard MLP vs Residual MLP with:
+- Stage 1: symmetric LR tuning.
+- Stage 2: asymmetric non-LR tuning (Standard only).
+- Stage 3: equal non-LR tuning budget (Residual too).
+- Supports `--dataset mnist|fashion_mnist`.
+- `scripts/mnist_nonlr_brittleness.py`
+- Compares SGD vs Adam while holding LR fixed and sweeping only non-LR hyperparameters.
+- Protocol A: same LR + default non-LR.
+- Protocol B: same LR + equal-budget non-LR sweep.
+- Protocol C: optional asymmetric non-LR sweep.
 
-Outputs
-- Results JSON: `results/results.json`
-- Report artifacts:
-  - `reports/report.md`
-  - `reports/results_table.csv`
-  - `reports/results_table.md`
-  - `reports/fig_accuracy_vs_lr.png`
-  - `reports/fig_time_vs_lr.png`
+Environment
+- Preferred env: `ml` conda environment.
+- Activate before running:
+- `conda activate ml`
+
+Run Commands
+- LR fairness, default:
+- `python -u scripts/mnist_lr_fairness.py --dataset mnist`
+- LR fairness, Fashion-MNIST:
+- `python -u scripts/mnist_lr_fairness.py --dataset fashion_mnist`
+- Arch+hparam fairness, default:
+- `python -u scripts/mnist_arch_hparam_fairness.py --dataset mnist --stage all`
+- Arch+hparam fairness, Fashion-MNIST:
+- `python -u scripts/mnist_arch_hparam_fairness.py --dataset fashion_mnist --stage all`
+- Non-LR brittleness (default A,B):
+- `python -u scripts/mnist_nonlr_brittleness.py --protocols A,B --epochs 3 --trials 30 --lr 1e-3`
+- Non-LR brittleness with asymmetric Protocol C:
+- `python -u scripts/mnist_nonlr_brittleness.py --protocols A,B,C --epochs 3 --trials 30 --lr 1e-3`
+
+Outputs (dataset-scoped)
+- LR fairness:
+- Results: `results/mnist_lr_fairness/<dataset>/results.json`
+- Reports: `reports/mnist_lr_fairness/<dataset>/`
+- Arch+hparam fairness:
+- Results: `results/mnist_arch_hparam_fairness/<dataset>/results.json`
+- Reports: `reports/mnist_arch_hparam_fairness/<dataset>/`
+- Non-LR brittleness:
+- Results: `results/mnist_nonlr_brittleness/<run_name>/results.json`
+- Reports: `reports/mnist_nonlr_brittleness/<run_name>/`
+- Repo indexes:
+- `results/README.md`
+- `reports/README.md`
 
 Known Pitfalls (macOS + OpenMP)
-- Some environments can fail with:
-  - `OMP: Error #179: Function Can't open SHM2 failed`
-- If this happens, try these env vars before running:
-  - `export KMP_SHM=0`
-  - `export OMP_NUM_THREADS=1`
-  - `export MKL_NUM_THREADS=1`
-  - `export OPENBLAS_NUM_THREADS=1`
-  - `export VECLIB_MAXIMUM_THREADS=1`
-  - `export NUMEXPR_NUM_THREADS=1`
-- If the error persists, reinstall a different CPU PyTorch build or use an Apple Silicon machine with MPS enabled.
+- Some environments fail with:
+- `OMP: Error #179: Function Can't open SHM2 failed`
+- If this occurs, try:
+- `export KMP_SHM=0`
+- `export OMP_NUM_THREADS=1`
+- `export MKL_NUM_THREADS=1`
+- `export OPENBLAS_NUM_THREADS=1`
+- `export VECLIB_MAXIMUM_THREADS=1`
+- `export NUMEXPR_NUM_THREADS=1`
+- If it still fails, reinstall a different CPU PyTorch build or run on Apple Silicon with MPS.
 
 Design Notes
-- Evaluation runs on CPU for stability across backends.
-- `num_workers=0` is used for DataLoader to avoid macOS issues.
+- Evaluation is forced to CPU for stability across backends.
+- `num_workers=0` is used for DataLoader compatibility on macOS.

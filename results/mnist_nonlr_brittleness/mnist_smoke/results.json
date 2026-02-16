@@ -1,0 +1,211 @@
+{
+  "metadata": {
+    "timestamp": "2026-02-14T09:33:59.325175",
+    "device": "mps",
+    "seed": 0,
+    "epochs": 1,
+    "lr_fixed": 0.001,
+    "torch_version": "2.0.1",
+    "torchvision_version": "0.15.2",
+    "search": "random",
+    "trials_per_optimizer": 2
+  },
+  "protocol_A": {
+    "sgd": {
+      "protocol": "A",
+      "optimizer": "sgd",
+      "trial_id": 1,
+      "lr": 0.001,
+      "batch_size": 128,
+      "dropout": 0.0,
+      "weight_decay": 0.0,
+      "momentum": 0.9,
+      "nesterov": false,
+      "beta1": null,
+      "beta2": null,
+      "eps": null,
+      "amsgrad": null,
+      "epochs": 1,
+      "update_steps": 469,
+      "epoch_losses": [
+        0.8108570440364545
+      ],
+      "acc": 0.893,
+      "time_s": 18.30525779724121,
+      "status": "ok"
+    },
+    "adam": {
+      "protocol": "A",
+      "optimizer": "adam",
+      "trial_id": 1,
+      "lr": 0.001,
+      "batch_size": 128,
+      "dropout": 0.0,
+      "weight_decay": 0.0,
+      "momentum": null,
+      "nesterov": null,
+      "beta1": 0.9,
+      "beta2": 0.999,
+      "eps": 1e-08,
+      "amsgrad": false,
+      "epochs": 1,
+      "update_steps": 469,
+      "epoch_losses": [
+        0.2986146247050147
+      ],
+      "acc": 0.9524,
+      "time_s": 20.58071208000183,
+      "status": "ok"
+    },
+    "delta_adam_minus_sgd": 0.05940000000000001
+  },
+  "protocol_B": {
+    "equal_budget": true,
+    "lr_fixed": 0.001,
+    "sgd_trials": [
+      {
+        "protocol": "B",
+        "optimizer": "sgd",
+        "trial_id": 1,
+        "lr": 0.001,
+        "batch_size": 256,
+        "dropout": 0.3,
+        "weight_decay": 0.0,
+        "momentum": 0.95,
+        "nesterov": true,
+        "beta1": null,
+        "beta2": null,
+        "eps": null,
+        "amsgrad": null,
+        "epochs": 1,
+        "update_steps": 235,
+        "epoch_losses": [
+          0.9724301684410014
+        ],
+        "acc": 0.8887,
+        "time_s": 14.24185585975647,
+        "status": "ok"
+      },
+      {
+        "protocol": "B",
+        "optimizer": "sgd",
+        "trial_id": 2,
+        "lr": 0.001,
+        "batch_size": 128,
+        "dropout": 0.3,
+        "weight_decay": 0.0008252900292481859,
+        "momentum": 0.5,
+        "nesterov": false,
+        "beta1": null,
+        "beta2": null,
+        "eps": null,
+        "amsgrad": null,
+        "epochs": 1,
+        "update_steps": 469,
+        "epoch_losses": [
+          1.626736551713842
+        ],
+        "acc": 0.8045,
+        "time_s": 19.10100483894348,
+        "status": "ok"
+      }
+    ],
+    "adam_trials": [
+      {
+        "protocol": "B",
+        "optimizer": "adam",
+        "trial_id": 1,
+        "lr": 0.001,
+        "batch_size": 128,
+        "dropout": 0.1,
+        "weight_decay": 1.5264759516870024e-06,
+        "momentum": null,
+        "nesterov": null,
+        "beta1": 0.9,
+        "beta2": 0.999,
+        "eps": 1e-06,
+        "amsgrad": false,
+        "epochs": 1,
+        "update_steps": 469,
+        "epoch_losses": [
+          0.3129780205772884
+        ],
+        "acc": 0.9543,
+        "time_s": 22.970036029815674,
+        "status": "ok"
+      },
+      {
+        "protocol": "B",
+        "optimizer": "adam",
+        "trial_id": 2,
+        "lr": 0.001,
+        "batch_size": 128,
+        "dropout": 0.0,
+        "weight_decay": 0.0009736051885583079,
+        "momentum": null,
+        "nesterov": null,
+        "beta1": 0.95,
+        "beta2": 0.99,
+        "eps": 1e-07,
+        "amsgrad": false,
+        "epochs": 1,
+        "update_steps": 469,
+        "epoch_losses": [
+          0.30718949985211846
+        ],
+        "acc": 0.9508,
+        "time_s": 22.80928897857666,
+        "status": "ok"
+      }
+    ],
+    "best": {
+      "sgd": {
+        "protocol": "B",
+        "optimizer": "sgd",
+        "trial_id": 1,
+        "lr": 0.001,
+        "batch_size": 256,
+        "dropout": 0.3,
+        "weight_decay": 0.0,
+        "momentum": 0.95,
+        "nesterov": true,
+        "beta1": null,
+        "beta2": null,
+        "eps": null,
+        "amsgrad": null,
+        "epochs": 1,
+        "update_steps": 235,
+        "epoch_losses": [
+          0.9724301684410014
+        ],
+        "acc": 0.8887,
+        "time_s": 14.24185585975647,
+        "status": "ok"
+      },
+      "adam": {
+        "protocol": "B",
+        "optimizer": "adam",
+        "trial_id": 1,
+        "lr": 0.001,
+        "batch_size": 128,
+        "dropout": 0.1,
+        "weight_decay": 1.5264759516870024e-06,
+        "momentum": null,
+        "nesterov": null,
+        "beta1": 0.9,
+        "beta2": 0.999,
+        "eps": 1e-06,
+        "amsgrad": false,
+        "epochs": 1,
+        "update_steps": 469,
+        "epoch_losses": [
+          0.3129780205772884
+        ],
+        "acc": 0.9543,
+        "time_s": 22.970036029815674,
+        "status": "ok"
+      },
+      "delta_adam_minus_sgd": 0.06559999999999999
+    }
+  }
+}

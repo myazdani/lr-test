@@ -1,0 +1,62 @@
+{
+  "metadata": {
+    "timestamp": "2026-02-14T09:35:15.419468",
+    "device": "mps",
+    "seed": 0,
+    "epochs": 1,
+    "lr_fixed": 0.001,
+    "torch_version": "2.0.1",
+    "torchvision_version": "0.15.2",
+    "search": "random",
+    "trials_per_optimizer": 30
+  },
+  "protocol_A": {
+    "sgd": {
+      "protocol": "A",
+      "optimizer": "sgd",
+      "trial_id": 1,
+      "lr": 0.001,
+      "batch_size": 128,
+      "dropout": 0.0,
+      "weight_decay": 0.0,
+      "momentum": 0.9,
+      "nesterov": false,
+      "beta1": null,
+      "beta2": null,
+      "eps": null,
+      "amsgrad": null,
+      "epochs": 1,
+      "update_steps": 469,
+      "epoch_losses": [
+        0.8108570440364545
+      ],
+      "acc": 0.893,
+      "time_s": 19.11548614501953,
+      "status": "ok"
+    },
+    "adam": {
+      "protocol": "A",
+      "optimizer": "adam",
+      "trial_id": 1,
+      "lr": 0.001,
+      "batch_size": 128,
+      "dropout": 0.0,
+      "weight_decay": 0.0,
+      "momentum": null,
+      "nesterov": null,
+      "beta1": 0.9,
+      "beta2": 0.999,
+      "eps": 1e-08,
+      "amsgrad": false,
+      "epochs": 1,
+      "update_steps": 469,
+      "epoch_losses": [
+        0.2986146247050147
+      ],
+      "acc": 0.9524,
+      "time_s": 22.75865411758423,
+      "status": "ok"
+    },
+    "delta_adam_minus_sgd": 0.05940000000000001
+  }
+}

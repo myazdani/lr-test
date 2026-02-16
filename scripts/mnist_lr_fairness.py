@@ -16,6 +16,11 @@ Run examples
 - python scripts/mnist_lr_fairness.py
 - python scripts/mnist_lr_fairness.py --same-lr 1e-3 --epochs 5
 - python scripts/mnist_lr_fairness.py --adam-lrs 1e-4,3e-4,1e-3 --sgd-lrs 1e-2,1e-1
+- python scripts/mnist_lr_fairness.py --dataset fashion_mnist
+
+Outputs
+- JSON: results/mnist_lr_fairness/<dataset>/results.json
+- Reports: reports/mnist_lr_fairness/<dataset>/
 
 Expected qualitative outcome
 - With the same LR, Adam often looks stronger.
@@ -74,21 +79,36 @@ def build_model() -> nn.Module:
     )
 
 
-def get_data_loaders(batch_size: int, test_batch_size: int) -> Tuple[torch.utils.data.DataLoader, torch.utils.data.DataLoader]:
+def get_data_loaders(
+    batch_size: int,
+    test_batch_size: int,
+    dataset_name: str,
+) -> Tuple[torch.utils.data.DataLoader, torch.utils.data.DataLoader]:
+    if dataset_name == "mnist":
+        mean, std = (0.1307,), (0.3081,)
+        dataset_cls = torchvision.datasets.MNIST
+        data_root = "data/MNIST"
+    elif dataset_name == "fashion_mnist":
+        mean, std = (0.2860,), (0.3530,)
+        dataset_cls = torchvision.datasets.FashionMNIST
+        data_root = "data/FashionMNIST"
+    else:
+        raise ValueError(f"Unknown dataset: {dataset_name}")
+
     transform = transforms.Compose(
         [
             transforms.ToTensor(),
-            transforms.Normalize((0.1307,), (0.3081,)),
+            transforms.Normalize(mean, std),
         ]
     )
-    train_set = torchvision.datasets.MNIST(
-        root="data",
+    train_set = dataset_cls(
+        root=data_root,
         train=True,
         download=True,
         transform=transform,
     )
-    test_set = torchvision.datasets.MNIST(
-        root="data",
+    test_set = dataset_cls(
+        root=data_root,
         train=False,
         download=True,
         transform=transform,
@@ -212,6 +232,17 @@ def best_run(runs: List[Dict]) -> Optional[Dict]:
 
 def ensure_dir(path: str) -> None:
     os.makedirs(path, exist_ok=True)
+
+
+def resolve_out_path(out_arg: Optional[str], dataset: str, base_dir: str) -> str:
+    if out_arg is None:
+        return os.path.join(base_dir, dataset, "results.json")
+    if out_arg.endswith(os.sep) or os.path.isdir(out_arg):
+        return os.path.join(out_arg, dataset, "results.json")
+    root, ext = os.path.splitext(out_arg)
+    if ext.lower() != ".json":
+        return os.path.join(out_arg, dataset, "results.json")
+    return out_arg
 
 
 def write_results_json(path: str, payload: Dict) -> None:
@@ -350,6 +381,7 @@ def main() -> None:
     parser.add_argument("--epochs", type=int, default=3)
     parser.add_argument("--batch-size", type=int, default=128)
     parser.add_argument("--seed", type=int, default=1337)
+    parser.add_argument("--dataset", type=str, default="mnist", choices=["mnist", "fashion_mnist"])
     parser.add_argument("--same-lr", type=float, default=DEFAULT_SAME_LR)
     parser.add_argument(
         "--adam-lrs",
@@ -361,8 +393,8 @@ def main() -> None:
         type=str,
         default=",".join(str(x) for x in DEFAULT_SGD_LRS),
     )
-    parser.add_argument("--out", type=str, default="results/results.json")
-    parser.add_argument("--reports-dir", type=str, default="reports")
+    parser.add_argument("--out", type=str, default=None)
+    parser.add_argument("--reports-dir", type=str, default=None)
     parser.add_argument("--trials-per-lr", type=int, default=1)
 
     args = parser.parse_args()
@@ -381,7 +413,15 @@ def main() -> None:
     print("Device:", device)
 
     seed_everything(args.seed)
-    train_loader, test_loader = get_data_loaders(args.batch_size, 512)
+    args.out = resolve_out_path(
+        args.out,
+        dataset=args.dataset,
+        base_dir="results/mnist_lr_fairness",
+    )
+    if args.reports_dir is None:
+        args.reports_dir = f"reports/mnist_lr_fairness/{args.dataset}"
+
+    train_loader, test_loader = get_data_loaders(args.batch_size, 512, args.dataset)
 
     results = {
         "protocol_A": {},
@@ -452,6 +492,7 @@ def main() -> None:
         "device": str(device),
         "epochs": args.epochs,
         "batch_size": args.batch_size,
+        "dataset": args.dataset,
         "timestamp": dt.datetime.now().isoformat(),
         "pytorch_version": torch.__version__,
         "torchvision_version": torchvision.__version__,
